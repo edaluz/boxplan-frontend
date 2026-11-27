@@ -20,6 +20,9 @@ import { useNotes } from '../lib/useNotes'
 import WorkoutEditor from '../components/WorkoutEditor'
 import { addDays, formatDay, startOfWeek, today } from '../lib/dates'
 import { useWorkouts, workoutsKey } from '../lib/useWorkouts'
+import { usePersistedChoice } from '../lib/usePersistedChoice'
+import Segmented from '../components/Segmented'
+import { VIEW_MODE_VALUES, VIEW_MODES, type ViewMode } from '../lib/viewModes'
 
 const DAY_PREFIX = 'day:'
 
@@ -34,11 +37,20 @@ const collision: CollisionDetection = (args) => {
 
 export default function CoachWeek({ groupId }: { groupId: string }) {
   const qc = useQueryClient()
-  const [weekStart, setWeekStart] = useState(() => startOfWeek(today()))
+  // Planificar por semana (grilla) o por día (uno solo, más cómodo en el celu)
+  const [mode, setMode] = usePersistedChoice<ViewMode>('boxplan.coachPlanView', VIEW_MODE_VALUES, 'week')
+  const [anchor, setAnchor] = useState(today)
+  const weekStart = startOfWeek(anchor)
   const weekEnd = addDays(weekStart, 6)
-  const q = useWorkouts(groupId, weekStart, weekEnd)
-  const notes = useNotes(groupId, weekStart, weekEnd)
-  const pins = useAnnouncements(groupId, weekStart, weekEnd)
+  const [from, to] = mode === 'week' ? [weekStart, weekEnd] : [anchor, anchor]
+  const step = mode === 'week' ? 7 : 1
+  const isCurrent = mode === 'week' ? weekStart === startOfWeek(today()) : anchor === today()
+  const periodLabel = mode === 'week'
+    ? `${formatDay(weekStart, { day: 'numeric', month: 'short' })} – ${formatDay(weekEnd, { day: 'numeric', month: 'short' })}`
+    : formatDay(anchor)
+  const q = useWorkouts(groupId, from, to)
+  const notes = useNotes(groupId, from, to)
+  const pins = useAnnouncements(groupId, from, to)
   const [editing, setEditing] = useState<{ date: string; workout?: Workout } | null>(null)
   const [openRanking, setOpenRanking] = useState<string | null>(null)
   const [duplicating, setDuplicating] = useState<Workout | null>(null)
@@ -46,13 +58,13 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
   const [activeBlock, setActiveBlock] = useState<Block | null>(null)
   const [overDate, setOverDate] = useState<string | null>(null)
 
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i))
+  const days = mode === 'week' ? Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)) : [anchor]
   // La API devuelve array: puede haber más de uno por día en el futuro (RFC §9)
   const byDate = new Map<string, Workout[]>()
   q.data?.forEach((w) => byDate.set(w.date, [...(byDate.get(w.date) ?? []), w]))
   const blocksOf = (date: string) => (byDate.get(date) ?? []).flatMap((w) => w.blocks)
 
-  const weekKey = [...workoutsKey(groupId), weekStart, weekEnd]
+  const rangeKey = [...workoutsKey(groupId), from, to]
   const move = useMutation({
     mutationFn: (v: { blockId: string; date: string; index: number }) =>
       unwrap(api.POST('/blocks/{id}/move', { params: { path: { id: v.blockId } }, body: { date: v.date, index: v.index } })),
@@ -93,7 +105,7 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
     if (fromDate === toDate && overIndex === -1 && blocksOf(fromDate).at(-1)?.id === active.id) return
 
     // Actualización optimista: el bloque aparece ya en su lugar nuevo
-    qc.setQueryData<Workout[]>(weekKey, (old) => {
+    qc.setQueryData<Workout[]>(rangeKey, (old) => {
       if (!old) return old
       const moved = old.flatMap((w) => w.blocks).find((b) => b.id === active.id)
       if (!moved) return old
@@ -115,14 +127,25 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button className="btn-ghost" onClick={() => setWeekStart(addDays(weekStart, -7))}>←</button>
-        <button className="btn-ghost" onClick={() => setWeekStart(startOfWeek(today()))}>Esta semana</button>
-        <button className="btn-ghost" onClick={() => setWeekStart(addDays(weekStart, 7))}>→</button>
-        <CalendarToggle groupId={groupId} value={weekStart} weekMode align="left" onPick={(d) => setWeekStart(startOfWeek(d))} />
-        <span className="ml-2 text-sm text-zinc-400">
-          {formatDay(weekStart, { day: 'numeric', month: 'short' })} – {formatDay(weekEnd, { day: 'numeric', month: 'short' })}
-        </span>
-        <button className="btn-ghost ml-auto" disabled={!q.data?.length} onClick={() => setCopyingWeek(true)}>⧉ Copiar semana</button>
+        <Segmented value={mode} onChange={setMode} options={VIEW_MODES} />
+        {/* Entre las flechas va lo que estás viendo; "Ir a hoy" es una acción aparte */}
+        <div className="flex items-center gap-1">
+          <button className="btn-ghost" aria-label={mode === 'week' ? 'Semana anterior' : 'Día anterior'}
+            onClick={() => setAnchor(addDays(anchor, -step))}>←</button>
+          <p className="min-w-48 px-2 text-center font-bold first-letter:uppercase">
+            {periodLabel}
+            {isCurrent && <span className="ml-2 text-xs font-semibold text-lime-400">{mode === 'week' ? 'ESTA SEMANA' : 'HOY'}</span>}
+          </p>
+          <button className="btn-ghost" aria-label={mode === 'week' ? 'Semana siguiente' : 'Día siguiente'}
+            onClick={() => setAnchor(addDays(anchor, step))}>→</button>
+        </div>
+        <CalendarToggle groupId={groupId} value={mode === 'week' ? weekStart : anchor} weekMode={mode === 'week'} align="left" onPick={setAnchor} />
+        {!isCurrent && (
+          <button className="btn-ghost" onClick={() => setAnchor(today())}>{mode === 'week' ? 'Ir a esta semana' : 'Ir a hoy'}</button>
+        )}
+        {mode === 'week' && (
+          <button className="btn-ghost ml-auto" disabled={!q.data?.length} onClick={() => setCopyingWeek(true)}>⧉ Copiar semana</button>
+        )}
       </div>
       <ErrorText error={q.error ?? move.error} />
       <AnnouncementEditor key={`w-${weekStart}`} groupId={groupId} scope="WEEK" date={weekStart}
@@ -130,7 +153,7 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
 
       <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragOver={onDragOver}
         onDragEnd={onDragEnd} onDragCancel={() => { setActiveBlock(null); setOverDate(null) }}>
-        <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className={mode === 'week' ? 'grid gap-3 md:grid-cols-2 lg:grid-cols-3' : 'mx-auto max-w-2xl'}>
           {days.map((d) => {
             const workouts = byDate.get(d) ?? []
             const dropTarget = !!activeBlock && overDate === d
@@ -138,7 +161,14 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
             return (
               <DayColumn key={d} date={d} highlight={dropTarget} event={!!event}>
                 <div className="flex items-center justify-between">
-                  <h3 className="font-bold capitalize">{formatDay(d, { weekday: 'long', day: 'numeric' })}</h3>
+                  <h3 className="font-bold capitalize">
+                    {mode === 'week' ? (
+                      <button type="button" className="capitalize hover:text-lime-300" title="Ver solo este día"
+                        onClick={() => { setAnchor(d); setMode('day') }}>
+                        {formatDay(d, { weekday: 'long', day: 'numeric' })}
+                      </button>
+                    ) : formatDay(d, { weekday: 'long', day: 'numeric' })}
+                  </h3>
                   {workouts.length === 0 && (
                     <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d })}>+ Planificar</button>
                   )}
@@ -188,7 +218,7 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
 
       {duplicating && <DuplicateDayDialog workout={duplicating} onClose={() => setDuplicating(null)} />}
       {copyingWeek && (
-        <CopyWeekDialog groupId={groupId} weekStart={weekStart} onClose={() => setCopyingWeek(false)} onGoToWeek={setWeekStart} />
+        <CopyWeekDialog groupId={groupId} weekStart={weekStart} onClose={() => setCopyingWeek(false)} onGoToWeek={setAnchor} />
       )}
       {editing && (
         <WorkoutEditor groupId={groupId} date={editing.date} workout={editing.workout} onClose={() => setEditing(null)} />

@@ -4,6 +4,8 @@ import { Link, useParams } from 'react-router'
 import { api, unwrap } from '../api/client'
 import ErrorText from '../components/ErrorText'
 import MembersPanel from '../components/MembersPanel'
+import Segmented from '../components/Segmented'
+import { usePersistedChoice } from '../lib/usePersistedChoice'
 import AthleteDay from './AthleteDay'
 import CoachWeek from './CoachWeek'
 import { RoleBadge, useMyGroups } from './GroupsPage'
@@ -13,9 +15,12 @@ export default function GroupPage() {
   const groups = useMyGroups()
   const group = groups.data?.find((g) => g.id === groupId)
   const [showMembers, setShowMembers] = useState(false)
+  // El coach puede planificar o entrenar (ver el día como un alumno: 1RM, timers, cargar score)
+  const [coachView, setCoachView] = usePersistedChoice('boxplan.coachMode', ['plan', 'train'] as const, 'plan')
 
   if (groups.isLoading) return <p className="text-zinc-400">Cargando…</p>
   if (!group) return <p>Grupo no encontrado. <Link className="underline" to="/">Volver</Link></p>
+  const planning = group.role === 'COACH' && coachView === 'plan'
 
   return (
     <div className="space-y-6">
@@ -24,6 +29,10 @@ export default function GroupPage() {
         <h2 className="text-xl font-bold">{group.name}</h2>
         <RoleBadge role={group.role} />
         {group.role === 'COACH' && (
+          <Segmented value={coachView} onChange={setCoachView}
+            options={[{ value: 'plan', label: 'Planificar' }, { value: 'train', label: 'Entrenar' }]} />
+        )}
+        {planning && (
           <div className="ml-auto flex flex-wrap items-center gap-2">
             <button className={showMembers ? 'btn-primary' : 'btn-ghost'} onClick={() => setShowMembers(!showMembers)}>
               Miembros
@@ -32,8 +41,8 @@ export default function GroupPage() {
           </div>
         )}
       </div>
-      {group.role === 'COACH' && showMembers && <MembersPanel groupId={groupId} />}
-      {group.role === 'COACH' ? <CoachWeek groupId={groupId} /> : <AthleteDay groupId={groupId} />}
+      {planning && showMembers && <MembersPanel groupId={groupId} />}
+      {planning ? <CoachWeek groupId={groupId} /> : <AthleteDay groupId={groupId} />}
     </div>
   )
 }

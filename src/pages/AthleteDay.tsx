@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { currentUserId } from '../api/client'
 import BlockView from '../components/BlockView'
 import EventBanner, { eventDayClass } from '../components/EventBanner'
 import CalendarToggle from '../components/CalendarToggle'
@@ -9,32 +10,18 @@ import { AthleteNote } from '../components/BlockNotes'
 import { useNotes } from '../lib/useNotes'
 import { addDays, formatDay, startOfWeek, today } from '../lib/dates'
 import { useWorkouts } from '../lib/useWorkouts'
+import { usePersistedChoice } from '../lib/usePersistedChoice'
+import Segmented from '../components/Segmented'
+import { VIEW_MODE_VALUES, VIEW_MODES, type ViewMode } from '../lib/viewModes'
 
-type Mode = 'day' | 'week'
-const MODE_KEY = 'boxplan.athleteView'
-const readMode = (): Mode => {
-  try { return localStorage.getItem(MODE_KEY) === 'week' ? 'week' : 'day' } catch { return 'day' }
-}
-
-/** Vista del alumno: Día (cargar score) o Semana (ver la planificación). */
+/** Vista del alumno (y del coach en "Entrenar"): Día (cargar score) o Semana (ver la planificación). */
 export default function AthleteDay({ groupId }: { groupId: string }) {
-  const [mode, setModeState] = useState<Mode>(readMode)
+  const [mode, setMode] = usePersistedChoice<ViewMode>('boxplan.athleteView', VIEW_MODE_VALUES, 'day')
   const [day, setDay] = useState(today)
-  const setMode = (m: Mode) => {
-    setModeState(m)
-    try { localStorage.setItem(MODE_KEY, m) } catch { /* noop */ }
-  }
 
   return (
     <div className="mx-auto max-w-xl space-y-4">
-      <div className="flex rounded-lg border border-zinc-800 p-1">
-        {(['day', 'week'] as const).map((m) => (
-          <button key={m} onClick={() => setMode(m)}
-            className={`flex-1 rounded-md py-1.5 text-sm font-semibold transition ${mode === m ? 'bg-zinc-800 text-zinc-100' : 'text-zinc-400 hover:text-zinc-200'}`}>
-            {m === 'day' ? 'Día' : 'Semana'}
-          </button>
-        ))}
-      </div>
+      <Segmented value={mode} onChange={setMode} options={VIEW_MODES} />
       {mode === 'day'
         ? <DayView groupId={groupId} day={day} setDay={setDay} />
         : <WeekView groupId={groupId} initialDay={day} onPickDay={(d) => { setDay(d); setMode('day') }} />}
@@ -42,10 +29,16 @@ export default function AthleteDay({ groupId }: { groupId: string }) {
   )
 }
 
+/** La nota para mí en ese bloque (al coach la API le manda las de todos los alumnos). */
+const myNote = (notes: ReturnType<typeof useNotes>['data'], blockId: string) => {
+  const me = currentUserId()
+  return notes?.find((n) => n.blockId === blockId && n.athleteId === me)
+}
+
 function DayView({ groupId, day, setDay }: { groupId: string; day: string; setDay: (d: string) => void }) {
   const q = useWorkouts(groupId, day, day)
   const notes = useNotes(groupId, day, day)
-  const noteFor = (blockId: string) => notes.data?.find((n) => n.blockId === blockId)
+  const noteFor = (blockId: string) => myNote(notes.data, blockId)
   const pins = useAnnouncements(groupId, day, day)
   const weekPin = weekAnnouncement(pins.data, startOfWeek(day))
   const dayPin = dayAnnouncement(pins.data, day)
@@ -148,7 +141,7 @@ function WeekView({ groupId, initialDay, onPickDay }: {
                 {w.title && <p className="font-semibold text-lime-300">{w.title}</p>}
                 {w.blocks.map((b) => (
                   <BlockView key={b.id} block={b}>
-                    <AthleteNote note={notes.data?.find((n) => n.blockId === b.id)} />
+                    <AthleteNote note={myNote(notes.data, b.id)} />
                   </BlockView>
                 ))}
               </div>
