@@ -228,6 +228,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/blocks/{id}/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["WorkoutsController_moveBlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/workouts/{id}/copy": {
         parameters: {
             query?: never;
@@ -356,6 +372,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/groups/{id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["NotesController_list"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/blocks/{id}/notes/{athleteId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["NotesController_upsert"];
+        post?: never;
+        delete: operations["NotesController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{id}/announcements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["AnnouncementsController_list"];
+        put: operations["AnnouncementsController_upsert"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/groups/{id}/announcements/{announcementId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete: operations["AnnouncementsController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -467,6 +547,7 @@ export interface components {
             /** @example 2026-11-02 */
             date: string;
             title: string | null;
+            eventName: string | null;
             createdById: string;
             /** Format: date-time */
             createdAt: string;
@@ -519,6 +600,11 @@ export interface components {
              * @example Murph
              */
             title?: string;
+            /**
+             * @description Si viene, el día es de competencia/evento. Vacío lo quita.
+             * @example Open 26.1
+             */
+            eventName?: string;
             /** @description El orden del array define Block.order */
             blocks: components["schemas"]["BlockInputDto"][];
         };
@@ -540,6 +626,18 @@ export interface components {
             /** @description Fechas salteadas (ya tenían planificación) */
             skipped: string[];
         };
+        MoveBlockDto: {
+            /**
+             * @description Día destino (mismo grupo)
+             * @example 2026-11-27
+             */
+            date: string;
+            /**
+             * @description Posición en el día destino (0 = primero)
+             * @example 0
+             */
+            index: number;
+        };
         CopyWorkoutDto: {
             /**
              * @description Fecha destino (YYYY-MM-DD)
@@ -560,6 +658,11 @@ export interface components {
              * @example Murph
              */
             title?: string;
+            /**
+             * @description Si viene, el día es de competencia/evento. Vacío lo quita.
+             * @example Open 26.1
+             */
+            eventName?: string;
             /** @description El orden del array define Block.order */
             blocks: components["schemas"]["BlockInputDto"][];
         };
@@ -648,6 +751,46 @@ export interface components {
             /** @example Calentamiento A */
             name: string;
             blocks: components["schemas"]["BlockInputDto"][];
+        };
+        NoteDto: {
+            id: string;
+            blockId: string;
+            athleteId: string;
+            athleteName: string;
+            athleteAvatarUrl: string | null;
+            authorName: string;
+            text: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpsertNoteDto: {
+            /** @example Bajá a 40 kg en los snatch, cuidá la espalda */
+            text: string;
+        };
+        /** @enum {string} */
+        AnnouncementScope: "DAY" | "WEEK";
+        AnnouncementDto: {
+            id: string;
+            scope: components["schemas"]["AnnouncementScope"];
+            /**
+             * @description Día, o lunes de la semana
+             * @example 2026-11-23
+             */
+            date: string;
+            text: string;
+            authorName: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        UpsertAnnouncementDto: {
+            scope: components["schemas"]["AnnouncementScope"];
+            /**
+             * @description Día (DAY) o cualquier día de la semana (WEEK, se guarda el lunes)
+             * @example 2026-11-23
+             */
+            date: string;
+            /** @example Esta semana es de test: vengan descansados 💪 */
+            text: string;
         };
     };
     responses: never;
@@ -1129,6 +1272,44 @@ export interface operations {
             };
         };
     };
+    WorkoutsController_moveBlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MoveBlockDto"];
+            };
+        };
+        responses: {
+            /** @description Bloque movido (conserva sus scores) */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     WorkoutsController_copy: {
         parameters: {
             query?: never;
@@ -1527,6 +1708,229 @@ export interface operations {
         requestBody?: never;
         responses: {
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotesController_list: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteDto"][];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotesController_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertNoteDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteDto"];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    NotesController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                athleteId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnnouncementsController_list: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementDto"][];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnnouncementsController_upsert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpsertAnnouncementDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AnnouncementDto"];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    AnnouncementsController_remove: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                announcementId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

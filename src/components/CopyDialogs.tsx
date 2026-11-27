@@ -5,11 +5,13 @@ import { addDays, formatDay, startOfWeek } from '../lib/dates'
 import { workoutsKey } from '../lib/useWorkouts'
 import { useMyGroups } from '../pages/GroupsPage'
 import ErrorText from './ErrorText'
+import MiniCalendar from './MiniCalendar'
+import { useBusyDates } from '../lib/useBusyDates'
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-20 flex items-center justify-center bg-black/70 p-4" onClick={onClose}>
-      <div className="card w-full max-w-sm space-y-4 bg-zinc-900" onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-20 flex justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
+      <div className="card my-auto h-fit w-full max-w-sm space-y-4 bg-zinc-900" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold">{title}</h3>
           <button className="text-zinc-400 hover:text-zinc-100" onClick={onClose}>✕</button>
@@ -27,6 +29,7 @@ export function DuplicateDayDialog({ workout, onClose }: { workout: Workout; onC
   const coachGroups = groups.data?.filter((g) => g.role === 'COACH') ?? []
   const [date, setDate] = useState(addDays(workout.date, 7))
   const [groupId, setGroupId] = useState(workout.groupId)
+  const busy = useBusyDates(groupId)
 
   const m = useMutation({
     mutationFn: () => unwrap(api.POST('/workouts/{id}/copy', {
@@ -45,10 +48,11 @@ export function DuplicateDayDialog({ workout, onClose }: { workout: Workout; onC
         </>
       ) : (
         <>
-          <p className="text-sm capitalize text-zinc-400">Desde el {formatDay(workout.date)} · sin scores</p>
-          <div>
+          <p className="text-sm text-zinc-400">Desde el {formatDay(workout.date)} · sin scores</p>
+          <div className="space-y-2">
             <label>Fecha destino</label>
             <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
+            <MiniCalendar value={date} onChange={setDate} busy={busy.dates} events={busy.events} onMonthChange={busy.setRange} />
           </div>
           {coachGroups.length > 1 && (
             <div>
@@ -73,6 +77,7 @@ export function CopyWeekDialog({ groupId, weekStart, onClose, onGoToWeek }: {
   const qc = useQueryClient()
   const [target, setTarget] = useState(addDays(weekStart, 7))
   const targetStart = target ? startOfWeek(target) : ''
+  const busy = useBusyDates(groupId)
 
   const m = useMutation({
     mutationFn: () => unwrap(api.POST('/groups/{id}/workouts/copy-week', {
@@ -109,6 +114,9 @@ export function CopyWeekDialog({ groupId, weekStart, onClose, onGoToWeek }: {
           <div>
             <label>Semana destino (elegí cualquier día)</label>
             <input type="date" value={target} onChange={(e) => setTarget(e.target.value)} />
+            <div className="mt-2">
+              <MiniCalendar value={target} onChange={setTarget} busy={busy.dates} events={busy.events} onMonthChange={busy.setRange} weekMode />
+            </div>
             {targetStart && <p className="mt-1 text-xs text-zinc-500">Semana {range(targetStart)}</p>}
           </div>
           <p className="text-xs text-zinc-500">Los días que ya tengan planificación se saltean, no se pisa nada.</p>

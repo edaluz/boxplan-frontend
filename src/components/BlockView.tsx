@@ -6,13 +6,19 @@ import { useState } from 'react'
 import TimerRun from '../timers/TimerRun'
 import { BLOCK_TYPE_LABEL, timerConfigFor, timingLabel } from '../lib/blockTypes'
 
-export default function BlockView({ block, children, calculator }: { block: Block; children?: React.ReactNode; calculator?: boolean }) {
+/** Cada bloque es una "burbuja" propia. `handle` = manija de drag and drop (opcional). */
+export default function BlockView({ block, children, calculator, handle }: {
+  block: Block; children?: React.ReactNode; calculator?: boolean; handle?: React.ReactNode
+}) {
   return (
-    <div className="border-l-2 border-lime-400/60 pl-3">
-      <div className="flex flex-wrap items-baseline gap-2">
-        {block.title && <h4 className="font-semibold">{block.title}</h4>}
-        <span className="text-xs uppercase tracking-wide text-zinc-400">{BLOCK_TYPE_LABEL[block.type]}</span>
-        {block.scoreType && <span className="text-xs text-lime-400">· {SCORE_LABEL[block.scoreType]}</span>}
+    <div className="rounded-xl border border-zinc-800 border-l-4 border-l-lime-400/70 bg-zinc-800/40 p-3">
+      <div className="flex items-start gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-2">
+          {block.title && <h4 className="font-semibold">{block.title}</h4>}
+          <span className="text-xs uppercase tracking-wide text-zinc-400">{BLOCK_TYPE_LABEL[block.type]}</span>
+          {block.scoreType && <span className="text-xs text-lime-400">· {SCORE_LABEL[block.scoreType]}</span>}
+        </div>
+        {handle}
       </div>
       {timingLabel(block) && (
         <div className="mt-1 flex flex-wrap items-center gap-2">
