@@ -10,7 +10,7 @@ import { useBusyDates } from '../lib/useBusyDates'
 
 function Modal({ title, onClose, children }: { title: string; onClose: () => void; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-0 z-20 flex justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-20 flex justify-center overflow-y-auto bg-black/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={onClose}>
       <div className="card my-auto h-fit w-full max-w-sm space-y-4 bg-zinc-900" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-lg font-bold">{title}</h3>

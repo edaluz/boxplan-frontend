@@ -12,6 +12,8 @@ import Avatar from './components/Avatar'
 import { postLoginPath } from './lib/pendingJoin'
 import { useMe } from './lib/useMe'
 import ProfilePage from './pages/ProfilePage'
+import MembersPage, { MembersPicker } from './pages/MembersPage'
+import BottomBar from './components/BottomBar'
 import TimersPage from './timers/TimersPage'
 
 export default function App() {
@@ -44,12 +46,12 @@ export default function App() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 pb-16">
+    <div className="mx-auto max-w-5xl px-4 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-16">
       <header className="flex items-center justify-between py-4">
         <a href="/" className="text-lg font-black tracking-tight">
           BOX<span className="text-lime-400">PLAN</span>
         </a>
-        <div className="flex gap-2">
+        <div className="hidden gap-2 md:flex">
           <Link to="/timers" className="btn-ghost" title="Timers">⏱<span className="ml-1.5">Timers</span></Link>
           <ProfileLink />
           <button className="btn-ghost" onClick={logout}>Salir</button>
@@ -58,6 +60,8 @@ export default function App() {
       <Routes>
         <Route path="/" element={<GroupsPage />} />
         <Route path="/g/:groupId" element={<GroupPage />} />
+        <Route path="/g/:groupId/miembros" element={<MembersPage />} />
+        <Route path="/miembros" element={<MembersPicker />} />
         <Route path="/perfil" element={<ProfilePage />} />
         <Route path="/timers" element={<TimersPage />} />
         <Route path="/join/:code" element={<JoinPage />} />
@@ -66,6 +70,7 @@ export default function App() {
         {/* Incluye /login tras autenticarse: va a la invitación pendiente o a inicio */}
         <Route path="*" element={<Navigate to={postLoginPath()} replace />} />
       </Routes>
+      <BottomBar />
     </div>
   )
 }

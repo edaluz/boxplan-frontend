@@ -91,6 +91,10 @@ export default function ProfilePage() {
       </form>
 
       <UnitSettings />
+
+      <button className="btn-danger w-full" onClick={() => window.dispatchEvent(new Event('boxplan:logout'))}>
+        Cerrar sesión
+      </button>
     </div>
   )
 }

@@ -6,7 +6,7 @@ import ErrorText from './ErrorText'
 export const membersKey = (groupId: string) => ['members', groupId]
 
 /** Lista de miembros; el coach puede cambiar roles y quitar (salvo al creador y a sí mismo). */
-export default function MembersPanel({ groupId }: { groupId: string }) {
+export default function MembersPanel({ groupId, canManage = false }: { groupId: string; canManage?: boolean }) {
   const qc = useQueryClient()
   const me = currentUserId()
   const q = useQuery({
@@ -49,7 +49,7 @@ export default function MembersPanel({ groupId }: { groupId: string }) {
               <span className={`rounded px-2 py-0.5 text-xs font-bold ${m.role === 'COACH' ? 'bg-lime-400 text-zinc-950' : 'bg-zinc-700'}`}>
                 {m.isOwner ? 'CREADOR' : m.role === 'COACH' ? 'COACH' : 'ALUMNO'}
               </span>
-              {!locked && (
+              {canManage && !locked && (
                 <span className="flex gap-1">
                   <button className="btn-ghost px-2 py-1 text-xs" disabled={setRole.isPending}
                     onClick={() => setRole.mutate({ userId: m.userId, role: m.role === 'COACH' ? 'ATHLETE' : 'COACH' })}>

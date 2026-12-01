@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api, unwrap } from '../api/client'
 import ErrorText from '../components/ErrorText'
+import { useForgetGroup } from '../lib/lastGroup'
 
 export const useMyGroups = () =>
   useQuery({ queryKey: ['me', 'groups'], queryFn: () => unwrap(api.GET('/me/groups')) })
@@ -11,6 +12,7 @@ export default function GroupsPage() {
   const qc = useQueryClient()
   const navigate = useNavigate()
   const groups = useMyGroups()
+  useForgetGroup()
   const notice = (useLocation().state as { notice?: string } | null)?.notice
   const [name, setName] = useState('')
   const [code, setCode] = useState('')

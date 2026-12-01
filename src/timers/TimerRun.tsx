@@ -78,7 +78,7 @@ export default function TimerRun({ config, routine, onExit }: { config: TimerCon
   }
 
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-zinc-950 text-zinc-100">
+    <div className="fixed inset-0 z-30 flex flex-col bg-zinc-950 pb-[env(safe-area-inset-bottom)] text-zinc-100">
       <header className="flex items-center justify-between px-4 py-3">
         <button className="btn-ghost px-3" onClick={exit} aria-label="Salir">←</button>
         <h2 className="font-bold">{meta.name}</h2>

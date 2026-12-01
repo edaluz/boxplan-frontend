@@ -215,7 +215,7 @@ export default function WorkoutEditor({ groupId, date, workout, onClose }: {
   })
 
   return (
-    <div className="fixed inset-0 z-10 flex justify-center overflow-y-auto bg-black/70 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-10 flex justify-center overflow-y-auto bg-black/70 p-4 pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={onClose}>
       <form className="card my-8 h-fit w-full max-w-2xl space-y-4 bg-zinc-900" onClick={(e) => e.stopPropagation()}
         onSubmit={handleSubmit((f) => save.mutate(f))}>
         <div className="flex items-center justify-between">
