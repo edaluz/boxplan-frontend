@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { currentUserId } from '../api/client'
 import BlockView from '../components/BlockView'
-import EventBanner, { eventDayClass } from '../components/EventBanner'
+import EventBanner from '../components/EventBanner'
+import DaySummary from '../components/DaySummary'
 import CalendarToggle from '../components/CalendarToggle'
 import ErrorText from '../components/ErrorText'
 import { dayAnnouncement, PinnedMessage, useAnnouncements, weekAnnouncement } from '../components/Announcements'
@@ -112,43 +113,19 @@ function WeekView({ groupId, initialDay, onPickDay }: {
       {q.isLoading && <p className="text-zinc-400">Cargando…</p>}
       <ErrorText error={q.error} />
 
-      {q.data && days.map((d) => {
-        const workouts = q.data.filter((w) => w.date === d)
-        const isToday = d === today()
-        const dayPin = dayAnnouncement(pins.data, d)
-        const event = workouts.find((w) => w.eventName)?.eventName
-        if (!workouts.length && !dayPin) {
-          return (
-            <div key={d} className="flex items-center justify-between rounded-lg border border-zinc-900 px-4 py-2 text-sm text-zinc-500">
-              <span className="capitalize">{formatDay(d, { weekday: 'long', day: 'numeric' })}</span>
-              <span>Sin planificación</span>
-            </div>
-          )
-        }
-        return (
-          <section key={d} className={`card space-y-4 ${event ? eventDayClass : isToday ? 'border-lime-400/50' : ''}`}>
-            <div className="flex items-center justify-between gap-2">
-              <h3 className="font-bold capitalize">
-                {formatDay(d, { weekday: 'long', day: 'numeric' })}
-                {isToday && <span className="ml-2 text-xs font-semibold text-lime-400">HOY</span>}
-              </h3>
-              <button className="btn-ghost px-2 py-1 text-xs" onClick={() => onPickDay(d)}>Ver día →</button>
-            </div>
-            {event && <EventBanner name={event} />}
-            {dayPin && <PinnedMessage announcement={dayPin} label="Mensaje del día" />}
-            {workouts.map((w) => (
-              <div key={w.id} className="space-y-3">
-                {w.title && <p className="font-semibold text-lime-300">{w.title}</p>}
-                {w.blocks.map((b) => (
-                  <BlockView key={b.id} block={b}>
-                    <AthleteNote note={myNote(notes.data, b.id)} />
-                  </BlockView>
-                ))}
-              </div>
-            ))}
-          </section>
-        )
-      })}
+      {/* Resumen por día: se lee de un vistazo en el celu; tocar un día abre el detalle */}
+      {q.data && (
+        <ul className="space-y-2">
+          {days.map((d) => {
+            const workouts = q.data.filter((w) => w.date === d)
+            const noteCount = workouts.flatMap((w) => w.blocks).filter((b) => myNote(notes.data, b.id)).length
+            return (
+              <DaySummary key={d} date={d} workouts={workouts} pin={dayAnnouncement(pins.data, d)} onOpen={() => onPickDay(d)}
+                note={noteCount ? (noteCount === 1 ? 'Tenés una nota del coach' : `Tenés ${noteCount} notas del coach`) : undefined} />
+            )
+          })}
+        </ul>
+      )}
     </>
   )
 }

@@ -22,6 +22,8 @@ import { addDays, formatDay, startOfWeek, today } from '../lib/dates'
 import { useWorkouts, workoutsKey } from '../lib/useWorkouts'
 import { usePersistedChoice } from '../lib/usePersistedChoice'
 import Segmented from '../components/Segmented'
+import DaySummary from '../components/DaySummary'
+import { useMediaQuery } from '../lib/useMediaQuery'
 import { VIEW_MODE_VALUES, VIEW_MODES, type ViewMode } from '../lib/viewModes'
 
 const DAY_PREFIX = 'day:'
@@ -44,6 +46,8 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
   const weekEnd = addDays(weekStart, 6)
   const [from, to] = mode === 'week' ? [weekStart, weekEnd] : [anchor, anchor]
   const step = mode === 'week' ? 7 : 1
+  const wide = useMediaQuery('(min-width: 768px)')
+  const compact = mode === 'week' && !wide
   const isCurrent = mode === 'week' ? weekStart === startOfWeek(today()) : anchor === today()
   const periodLabel = mode === 'week'
     ? `${formatDay(weekStart, { day: 'numeric', month: 'short' })} – ${formatDay(weekEnd, { day: 'numeric', month: 'short' })}`
@@ -151,70 +155,90 @@ export default function CoachWeek({ groupId }: { groupId: string }) {
       <AnnouncementEditor key={`w-${weekStart}`} groupId={groupId} scope="WEEK" date={weekStart}
         existing={weekAnnouncement(pins.data, weekStart)} label="Mensaje de la semana" addLabel="Fijar mensaje para toda la semana" />
 
-      <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragOver={onDragOver}
-        onDragEnd={onDragEnd} onDragCancel={() => { setActiveBlock(null); setOverDate(null) }}>
-        <div className={mode === 'week' ? 'grid gap-3 md:grid-cols-2 lg:grid-cols-3' : 'mx-auto max-w-2xl'}>
-          {days.map((d) => {
-            const workouts = byDate.get(d) ?? []
-            const dropTarget = !!activeBlock && overDate === d
-            const event = workouts.find((w) => w.eventName)?.eventName
-            return (
-              <DayColumn key={d} date={d} highlight={dropTarget} event={!!event}>
-                <div className="flex items-center justify-between">
-                  <h3 className="font-bold capitalize">
-                    {mode === 'week' ? (
-                      <button type="button" className="capitalize hover:text-lime-300" title="Ver solo este día"
-                        onClick={() => { setAnchor(d); setMode('day') }}>
-                        {formatDay(d, { weekday: 'long', day: 'numeric' })}
-                      </button>
-                    ) : formatDay(d, { weekday: 'long', day: 'numeric' })}
-                  </h3>
-                  {workouts.length === 0 && (
-                    <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d })}>+ Planificar</button>
-                  )}
-                </div>
-                <AnnouncementEditor key={`d-${d}`} groupId={groupId} scope="DAY" date={d}
-                  existing={dayAnnouncement(pins.data, d)} label="Mensaje del día" addLabel="Fijar mensaje del día" />
-                {event && <EventBanner name={event} />}
-                {q.isLoading && <p className="text-sm text-zinc-500">…</p>}
-                {workouts.map((w) => (
-                  <div key={w.id} className="flex items-center justify-between">
-                    <p className="font-semibold text-lime-300">{w.title || (!w.eventName && <span className="font-normal text-zinc-500">Planificación</span>)}</p>
-                    {!w.id.startsWith('tmp-') && (
-                      <div className="flex gap-1">
-                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setDuplicating(w)}>Duplicar</button>
-                        <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d, workout: w })}>Editar</button>
-                      </div>
+      {compact ? (
+        // En el celu la grilla queda larguísima: resumen por día y se toca para planificar ese día
+        <>
+          {q.isLoading && <p className="text-zinc-400">Cargando…</p>}
+          {q.data && (
+            <ul className="space-y-2">
+              {days.map((d) => {
+                const comments = (notes.data ?? []).filter((n) => blocksOf(d).some((b) => b.id === n.blockId)).length
+                return (
+                  <DaySummary key={d} date={d} workouts={byDate.get(d) ?? []} pin={dayAnnouncement(pins.data, d)}
+                    onOpen={() => { setAnchor(d); setMode('day') }}
+                    note={comments ? `${comments} ${comments === 1 ? 'comentario' : 'comentarios'} a alumnos` : undefined}
+                    emptyAction={<button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d })}>+ Planificar</button>} />
+                )
+              })}
+            </ul>
+          )}
+        </>
+      ) : (
+        <DndContext sensors={sensors} collisionDetection={collision} onDragStart={onDragStart} onDragOver={onDragOver}
+          onDragEnd={onDragEnd} onDragCancel={() => { setActiveBlock(null); setOverDate(null) }}>
+          <div className={mode === 'week' ? 'grid gap-3 md:grid-cols-2 lg:grid-cols-3' : 'mx-auto max-w-2xl'}>
+            {days.map((d) => {
+              const workouts = byDate.get(d) ?? []
+              const dropTarget = !!activeBlock && overDate === d
+              const event = workouts.find((w) => w.eventName)?.eventName
+              return (
+                <DayColumn key={d} date={d} highlight={dropTarget} event={!!event}>
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-bold capitalize">
+                      {mode === 'week' ? (
+                        <button type="button" className="capitalize hover:text-lime-300" title="Ver solo este día"
+                          onClick={() => { setAnchor(d); setMode('day') }}>
+                          {formatDay(d, { weekday: 'long', day: 'numeric' })}
+                        </button>
+                      ) : formatDay(d, { weekday: 'long', day: 'numeric' })}
+                    </h3>
+                    {workouts.length === 0 && (
+                      <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d })}>+ Planificar</button>
                     )}
                   </div>
-                ))}
-                <SortableContext items={blocksOf(d).map((b) => b.id)} strategy={verticalListSortingStrategy}>
-                  <div className="space-y-2">
-                    {blocksOf(d).map((b) => (
-                      <SortableBlock key={b.id} block={b} date={d}>
-                        {b.scoreType && (
-                          <button className="mt-2 text-xs text-zinc-400 underline hover:text-zinc-200"
-                            onClick={() => setOpenRanking(openRanking === b.id ? null : b.id)}>
-                            {openRanking === b.id ? 'Ocultar scores' : 'Ver scores'}
-                          </button>
-                        )}
-                        {openRanking === b.id && <div className="mt-2"><Ranking blockId={b.id} /></div>}
-                        <CoachBlockNotes groupId={groupId} blockId={b.id} notes={(notes.data ?? []).filter((n) => n.blockId === b.id)} />
-                      </SortableBlock>
-                    ))}
-                  </div>
-                </SortableContext>
-                {blocksOf(d).length === 0 && dropTarget && (
-                  <p className="rounded-xl border-2 border-dashed border-lime-400/50 py-4 text-center text-sm text-lime-300">Soltá acá</p>
-                )}
-              </DayColumn>
-            )
-          })}
-        </div>
-        <DragOverlay>
-          {activeBlock && <div className="rotate-1 opacity-90 shadow-2xl"><BlockView block={activeBlock} /></div>}
-        </DragOverlay>
-      </DndContext>
+                  <AnnouncementEditor key={`d-${d}`} groupId={groupId} scope="DAY" date={d}
+                    existing={dayAnnouncement(pins.data, d)} label="Mensaje del día" addLabel="Fijar mensaje del día" />
+                  {event && <EventBanner name={event} />}
+                  {q.isLoading && <p className="text-sm text-zinc-500">…</p>}
+                  {workouts.map((w) => (
+                    <div key={w.id} className="flex items-center justify-between">
+                      <p className="font-semibold text-lime-300">{w.title || (!w.eventName && <span className="font-normal text-zinc-500">Planificación</span>)}</p>
+                      {!w.id.startsWith('tmp-') && (
+                        <div className="flex gap-1">
+                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setDuplicating(w)}>Duplicar</button>
+                          <button className="btn-ghost px-2 py-1 text-xs" onClick={() => setEditing({ date: d, workout: w })}>Editar</button>
+                        </div>
+                      )}
+                    </div>
+                  ))}
+                  <SortableContext items={blocksOf(d).map((b) => b.id)} strategy={verticalListSortingStrategy}>
+                    <div className="space-y-2">
+                      {blocksOf(d).map((b) => (
+                        <SortableBlock key={b.id} block={b} date={d}>
+                          {b.scoreType && (
+                            <button className="mt-2 text-xs text-zinc-400 underline hover:text-zinc-200"
+                              onClick={() => setOpenRanking(openRanking === b.id ? null : b.id)}>
+                              {openRanking === b.id ? 'Ocultar scores' : 'Ver scores'}
+                            </button>
+                          )}
+                          {openRanking === b.id && <div className="mt-2"><Ranking blockId={b.id} /></div>}
+                          <CoachBlockNotes groupId={groupId} blockId={b.id} notes={(notes.data ?? []).filter((n) => n.blockId === b.id)} />
+                        </SortableBlock>
+                      ))}
+                    </div>
+                  </SortableContext>
+                  {blocksOf(d).length === 0 && dropTarget && (
+                    <p className="rounded-xl border-2 border-dashed border-lime-400/50 py-4 text-center text-sm text-lime-300">Soltá acá</p>
+                  )}
+                </DayColumn>
+              )
+            })}
+          </div>
+          <DragOverlay>
+            {activeBlock && <div className="rotate-1 opacity-90 shadow-2xl"><BlockView block={activeBlock} /></div>}
+          </DragOverlay>
+        </DndContext>
+      )}
 
       {duplicating && <DuplicateDayDialog workout={duplicating} onClose={() => setDuplicating(null)} />}
       {copyingWeek && (
