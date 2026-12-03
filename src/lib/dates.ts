@@ -21,6 +21,9 @@ export function startOfWeek(s: string): string {
   return addDays(s, day === 0 ? -6 : 1 - day)
 }
 
+/** Domingo de la semana (lunes a domingo). */
+export const endOfWeek = (s: string) => addDays(startOfWeek(s), 6)
+
 export const today = () => toYmd(new Date())
 
 export function formatDay(s: string, opts: Intl.DateTimeFormatOptions = { weekday: 'long', day: 'numeric', month: 'short' }) {

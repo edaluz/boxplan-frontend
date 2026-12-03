@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api, unwrap } from '../api/client'
 import Avatar from '../components/Avatar'
 import ErrorText from '../components/ErrorText'
-import { resizeToSquare } from '../lib/resizeImage'
+import ImageCropDialog from '../components/ImageCropDialog'
 import { meKey, useMe } from '../lib/useMe'
 import UnitSettings from './SettingsPage'
 
@@ -12,7 +12,7 @@ export default function ProfilePage() {
   const me = useMe()
   const fileRef = useRef<HTMLInputElement>(null)
   const [name, setName] = useState('')
-  const [fileError, setFileError] = useState<string | null>(null)
+  const [cropping, setCropping] = useState<File | null>(null)
 
   useEffect(() => { if (me.data) setName(me.data.name) }, [me.data])
 
@@ -34,16 +34,10 @@ export default function ProfilePage() {
     onSuccess: onSaved,
   })
 
-  const onFile = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const onFile = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
     e.target.value = ''
-    if (!file) return
-    setFileError(null)
-    try {
-      upload.mutate(await resizeToSquare(file))
-    } catch {
-      setFileError('No se pudo leer la imagen. Probá con otra (JPG o PNG).')
-    }
+    if (file) setCropping(file)
   }
 
   if (me.isLoading) return <p className="text-zinc-400">Cargando…</p>
@@ -67,7 +61,7 @@ export default function ProfilePage() {
           )}
         </div>
         <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={onFile} />
-        <ErrorText error={fileError ?? upload.error ?? remove.error} />
+        <ErrorText error={upload.error ?? remove.error} />
       </section>
 
       <form className="card space-y-3" onSubmit={(e) => { e.preventDefault(); saveName.mutate() }}>
@@ -91,6 +85,10 @@ export default function ProfilePage() {
       </form>
 
       <UnitSettings />
+      {cropping && (
+        <ImageCropDialog file={cropping} onCancel={() => setCropping(null)}
+          onConfirm={(image) => { setCropping(null); upload.mutate(image) }} />
+      )}
 
       <button className="btn-danger w-full" onClick={() => window.dispatchEvent(new Event('boxplan:logout'))}>
         Cerrar sesión

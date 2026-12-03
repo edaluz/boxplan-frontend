@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router'
 import { api, unwrap } from '../api/client'
+import Avatar from '../components/Avatar'
 import ErrorText from '../components/ErrorText'
 import { useForgetGroup } from '../lib/lastGroup'
 
@@ -37,8 +38,11 @@ export default function GroupsPage() {
         <ul className="grid gap-3 sm:grid-cols-2">
           {groups.data?.map((g) => (
             <li key={g.id}>
-              <Link to={`/g/${g.id}`} className="card flex items-center justify-between hover:border-zinc-600">
-                <span className="font-semibold">{g.name}</span>
+              <Link to={`/g/${g.id}`} className="card flex items-center justify-between gap-3 hover:border-zinc-600">
+                <span className="flex min-w-0 items-center gap-3">
+                  <Avatar url={g.avatarUrl} name={g.name} size={40} shape="rounded" />
+                  <span className="truncate font-semibold">{g.name}</span>
+                </span>
                 <RoleBadge role={g.role} />
               </Link>
             </li>

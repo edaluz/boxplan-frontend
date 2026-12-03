@@ -37,11 +37,17 @@ const collision: CollisionDetection = (args) => {
   return closestCenter(args)
 }
 
-export default function CoachWeek({ groupId }: { groupId: string }) {
+export default function CoachWeek({ groupId, date, onDateChange }: {
+  groupId: string
+  /** Fecha que se está mirando (compartida con "Entrenar"). */
+  date: string
+  onDateChange: (date: string) => void
+}) {
   const qc = useQueryClient()
   // Planificar por semana (grilla) o por día (uno solo, más cómodo en el celu)
   const [mode, setMode] = usePersistedChoice<ViewMode>('boxplan.coachPlanView', VIEW_MODE_VALUES, 'week')
-  const [anchor, setAnchor] = useState(today)
+  const anchor = date
+  const setAnchor = onDateChange
   const weekStart = startOfWeek(anchor)
   const weekEnd = addDays(weekStart, 6)
   const [from, to] = mode === 'week' ? [weekStart, weekEnd] : [anchor, anchor]

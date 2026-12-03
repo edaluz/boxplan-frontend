@@ -1,4 +1,5 @@
 import { Link, Navigate, useParams } from 'react-router'
+import Avatar from '../components/Avatar'
 import InviteButton from '../components/InviteButton'
 import MembersPanel from '../components/MembersPanel'
 import { useRememberGroup } from '../lib/lastGroup'
@@ -19,6 +20,7 @@ export default function MembersPage() {
     <div className="mx-auto max-w-xl space-y-4">
       {/* Pestaña raíz: sin flecha (para volver está Inicio). La tarjeta ya dice "Miembros". */}
       <div className="flex flex-wrap items-center gap-3">
+        <Avatar url={group.avatarUrl} name={group.name} size={40} shape="rounded" />
         <h2 className="text-xl font-bold">{group.name}</h2>
         <RoleBadge role={group.role} />
       </div>
@@ -45,8 +47,11 @@ export function MembersPicker() {
           <ul className="space-y-2">
             {groups.data?.map((g) => (
               <li key={g.id}>
-                <Link to={`/g/${g.id}/miembros`} className="card flex items-center justify-between hover:border-zinc-600">
-                  <span className="font-semibold">{g.name}</span>
+                <Link to={`/g/${g.id}/miembros`} className="card flex items-center justify-between gap-3 hover:border-zinc-600">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <Avatar url={g.avatarUrl} name={g.name} size={40} shape="rounded" />
+                    <span className="truncate font-semibold">{g.name}</span>
+                  </span>
                   <span className="flex items-center gap-2"><RoleBadge role={g.role} /><span aria-hidden className="text-zinc-500">›</span></span>
                 </Link>
               </li>

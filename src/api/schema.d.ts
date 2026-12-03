@@ -132,6 +132,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/groups/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["GroupsController_update"];
+        trace?: never;
+    };
+    "/groups/{id}/avatar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GroupsController_avatar"];
+        put: operations["GroupsController_setAvatar"];
+        post?: never;
+        delete: operations["GroupsController_removeAvatar"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/groups/{id}/invites": {
         parameters: {
             query?: never;
@@ -477,10 +509,24 @@ export interface components {
             name: string;
             ownerId: string;
             role: components["schemas"]["MembershipRole"];
+            /** @description Foto del grupo */
+            avatarUrl: string | null;
+            /** @description Los alumnos ven la planificación de la semana siguiente */
+            showNextWeek: boolean;
         };
         CreateGroupDto: {
             /** @example Box Palermo · 7am */
             name: string;
+        };
+        UpdateGroupDto: {
+            /** @example Box Palermo · 7am */
+            name?: string;
+            /** @description Los alumnos ven la planificación de la semana siguiente (si no, hasta el domingo de esta) */
+            showNextWeek?: boolean;
+        };
+        UploadAvatarDto: {
+            /** @example data:image/jpeg;base64,/9j/4AAQ... */
+            image: string;
         };
         CreateInviteDto: {
             /**
@@ -736,10 +782,6 @@ export interface components {
             /** @example Emi */
             name: string;
         };
-        UploadAvatarDto: {
-            /** @example data:image/jpeg;base64,/9j/4AAQ... */
-            image: string;
-        };
         TemplateDto: {
             id: string;
             name: string;
@@ -975,6 +1017,138 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyGroupDto"];
                 };
+            };
+        };
+    };
+    GroupsController_update: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateGroupDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGroupDto"];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GroupsController_avatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GroupsController_setAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadAvatarDto"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGroupDto"];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    GroupsController_removeAvatar: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyGroupDto"];
+                };
+            };
+            /** @description Sin membresía o rol insuficiente */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Recurso inexistente */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
